@@ -20,7 +20,8 @@ const SLOW_RATE := 0.9
 
 @export var vdev_adapter: Node
 @export var ev3_lcd: Node
-@export var cargo_controller: Node
+@export var cargo_controller: Node3D
+@export var front_wall: Node3D
 
 var state_label: Label
 var description_label: Label
@@ -30,6 +31,7 @@ var value_labels: Array[Label] = []
 var motor_duty_labels: Array[Label] = []
 var load_label: Label
 var bumper_label: Label
+var wall_label: Label
 var last_simtime := -1
 var simtime_unchanged := 0.0
 # 速さを測り始めたときの、Athrillの時計と、実時間（マイクロ秒）。
@@ -52,10 +54,11 @@ func _ready() -> void:
 	lcd_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lcd_box.add_child(lcd_view)
 
-	var key_box := add_panel(Control.PRESET_BOTTOM_LEFT)
-	load_label = add_label(key_box, 18, Color.WHITE)
-	add_label(key_box, 18, Color.WHITE).text = "[Space]  最初の位置へ戻す"
-	bumper_label = add_label(key_box, 18, Color.WHITE)
+	var key_box := add_panel(Control.PRESET_TOP_LEFT)
+	load_label = add_label(key_box, 16, Color.WHITE)
+	add_label(key_box, 16, Color.WHITE).text = "[Space]  最初の位置へ戻す"
+	bumper_label = add_label(key_box, 16, Color.WHITE)
+	wall_label = add_label(key_box, 16, Color.WHITE)
 	add_port_table(add_panel(Control.PRESET_BOTTOM_RIGHT))
 	key_panel = key_box.get_parent() as PanelContainer
 
@@ -163,10 +166,13 @@ func update_key_text() -> void:
 		"[B]  バンパーを押しています" if vdev_adapter.bumper_held
 		else "[B]  押している間、バンパーを押す"
 	)
-	# 行数が変わっても、画面の下端からの位置をそろえる。
-	key_panel.set_anchors_and_offsets_preset(
-		Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 16
+	wall_label.text = (
+		"[W]  正面の壁を外す" if front_wall.is_placed()
+		else "[W]  正面の壁を置く"
 	)
+	# 左下には正面の壁が見えるので、左上の表示のすぐ下に置く。
+	key_panel.reset_size()
+	key_panel.position.y = state_panel.position.y + state_panel.size.y + 8.0
 
 
 func add_panel(preset: Control.LayoutPreset) -> VBoxContainer:
@@ -181,7 +187,7 @@ func add_panel(preset: Control.LayoutPreset) -> VBoxContainer:
 	panel.set_anchors_and_offsets_preset(
 		preset, Control.PRESET_MODE_MINSIZE, 16
 	)
-	if preset in [Control.PRESET_BOTTOM_LEFT, Control.PRESET_BOTTOM_RIGHT]:
+	if preset == Control.PRESET_BOTTOM_RIGHT:
 		panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	if preset in [Control.PRESET_TOP_RIGHT, Control.PRESET_BOTTOM_RIGHT]:
 		panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN

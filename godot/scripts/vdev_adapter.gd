@@ -2,16 +2,14 @@ extends Node
 
 # Athrill3のプラグイン（plugin/godot_link.c）と、UDPで値をやり取りする。
 const DEFAULT_UDP_PORT := 17001
-const PACKET_VERSION := 2
-const RECEIVE_SIZE := 68
+const PACKET_VERSION := 1
+const RECEIVE_SIZE := 64
 const PORT_A := 0
 const PORT_C := 2
 
 # Athrillとつながった、または起動し直された（送信元のポートが変わったか、時計が戻った）。
 signal athrill_started
 
-# 正面の壁が要るアプリが動いている（run.shが決める）。
-var front_wall_needed := false
 # バンパーを手で押している（Bキー）。
 var bumper_held := false
 
@@ -179,7 +177,6 @@ func receive_motors() -> void:
 	if data.is_empty():
 		return
 
-	front_wall_needed = data.decode_u32(64) != 0
 	var restarted := athrill_port != udp.get_packet_port()
 	athrill_port = udp.get_packet_port()
 	var last_simtime := micon_simtime

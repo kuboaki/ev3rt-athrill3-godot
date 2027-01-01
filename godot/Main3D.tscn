@@ -163,9 +163,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.059, 0, 0)
 mesh = SubResource("BoxMesh_garage_v")
 surface_material_override/0 = SubResource("StandardMaterial3D_c30fp")
 
-[node name="FrontWall" type="Node3D" parent="." node_paths=PackedStringArray("vdev_adapter")]
+[node name="FrontWall" type="Node3D" parent="."]
 script = ExtResource("front_wall")
-vdev_adapter = NodePath("../VdevAdapter")
 material = SubResource("StandardMaterial3D_8ukw0")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
@@ -180,11 +179,12 @@ transporter = NodePath("../Transporter")
 cargo = NodePath("../Transporter/CargoAnchor/Cargo")
 vdev_adapter = NodePath("../VdevAdapter")
 
-[node name="Hud" type="CanvasLayer" parent="." node_paths=PackedStringArray("vdev_adapter", "ev3_lcd", "cargo_controller")]
+[node name="Hud" type="CanvasLayer" parent="." node_paths=PackedStringArray("vdev_adapter", "ev3_lcd", "cargo_controller", "front_wall")]
 script = ExtResource("7_hud")
 vdev_adapter = NodePath("../VdevAdapter")
 ev3_lcd = NodePath("../Ev3Lcd")
 cargo_controller = NodePath("../CargoController")
+front_wall = NodePath("../FrontWall")
 
 [node name="Ev3Speaker" type="AudioStreamPlayer" parent="."]
 script = ExtResource("ev3_speaker")

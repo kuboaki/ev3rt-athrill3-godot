@@ -20,8 +20,8 @@
 - `sample10`と`sample10-01`は、左のモーターをポートAに、`horn`と`timer`を`utils`に
   直した版である。
 - 正面の壁のない状態で`sample01`を動かし、`B`キーを0.1秒押して離すと、後退して止まった。
-- Godotを開いたまま`sample01`、`sample03`の順に動かすと、正面の壁が消え、走行体が最初の
-  位置に戻った。
+- Godotを開いたままアプリを替えると、走行体が最初の位置に戻った。`W`キーで置いた正面の壁は、
+  アプリを起動し直しても残った。
 - このときの`sample01`から`sample01-03`は、休まずセンサーを見続けるアプリで、クラウドでは
   実時間の約0.24倍でしか動かなかった。2027-01-02に、待つループに`tslp_tsk(20 * 1000)`を
   入れ、MacBook Airで実時間の1.0倍になった（[link.md](link.md)の「実時間との関係」）。
@@ -34,4 +34,5 @@
 EV3RT_TEST=run EV3RT_TEST_LIMIT=95 godot --headless --path godot res://tests/AutoRun.tscn
 ```
 
+`sample01`のように正面の壁にぶつかるアプリでは、`EV3RT_TEST=idle EV3RT_TEST_WALL=1`にする。
 `EV3RT_TEST`の選び方は、`godot/tests/auto_run.gd`の先頭に書いてある。

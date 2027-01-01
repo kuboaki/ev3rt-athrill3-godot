@@ -4,8 +4,7 @@
 # 使い方: bash run.sh [app、uImage、hrpのどれか]    止めるときは Ctrl-C
 # 引数がなければ、今いるフォルダのappとuImageの新しいほうを使う。
 #
-# 必要なときだけ、前に付けて使う指定（例: WALL=1 bash run.sh）
-#   WALL=1、WALL=0    正面の壁を作る、作らない（指定がなければ、アプリの題名で決める）
+# 必要なときだけ、前に付けて使う指定（例: CHECK=20 bash run.sh）
 #   SOUND=mac         音を、GodotではなくAthrill3からMacのスピーカーへ直接出す
 #   CHECK=20          Godotを使わずに20秒分だけ動かし、液晶の画像をout/に残す
 set -euo pipefail
@@ -23,7 +22,6 @@ SECONDS_MAX=$((3 * 3600))
 fail() { echo "ERROR: $*" >&2; exit 1; }
 
 case "${SOUND}" in godot | mac) ;; *) fail "SOUNDは godot か mac です: ${SOUND}" ;; esac
-case "${WALL:-0}" in 0 | 1) ;; *) fail "WALLは 1 か 0 です: ${WALL}" ;; esac
 case "${CHECK}" in *[!0-9]*) fail "CHECKは秒数です: ${CHECK}" ;; esac
 
 if [ -z "${IMAGE}" ]; then
@@ -118,19 +116,6 @@ if [ -n "${APP}" ]; then
     echo 'DEVICE_CONFIG_SDCARD_IMAGE sd.img' >> device.txt
 fi
 
-# sample01、sample01-01などは、正面の壁にぶつかるアプリなので、Godotに壁を作らせる。
-# アプリの名前は、ファイル名ではなく、アプリが液晶に出す題名（init_fに渡す名前）で見分ける。
-if [ -z "${WALL:-}" ]; then
-    WALL="$(python3 - "${APP:-${IMAGE}}" <<'EOS'
-import re, sys
-data = open(sys.argv[1], "rb").read()
-print(1 if re.search(rb"\0sample01(-[0-9a-z-]+)?\0", data) else 0)
-EOS
-)"
-fi
-# プラグインが、この値をGodotへ送り続ける。
-[ -n "${CHECK}" ] || echo "DEVICE_CONFIG_GODOT_FRONT_WALL ${WALL}" >> device.txt
-
 if [ -n "${APP}" ]; then
     cat <<EOS
 アプリ: $(basename "${APP}")
@@ -146,7 +131,6 @@ else
   中央ボタンを自動で押し（Run App）、約6秒でアプリが始まります。
 EOS
 fi
-[ "${WALL}" != 1 ] || echo "正面の壁: あり（Godotがコースに作ります）"
 if [ -n "${CHECK}" ]; then
     echo "Athrill3を起動し、${CHECK}秒分だけ動かします（Godotは使いません）。"
 else

@@ -7,6 +7,7 @@ extends Node
 #                     積み直す（荷ずれ）。あとはrunと同じ
 #   EV3RT_TEST=idle   何も操作しない
 #   EV3RT_TEST=bumper 2秒ごとに、Bキーを0.1秒押して離す
+# EV3RT_TEST_WALL=1を付けると、始めに正面の壁を置く（Wキーを押す）。
 # アプリの液晶は見ず、走行体の位置と、止まっているかどうかだけで操作する。
 # EV3RT_TEST_WAVで音（WAV）、EV3RT_TEST_LIMITで打ち切りの秒数、EV3RT_TEST_LOGで走行の記録（CSV）、EV3RT_TEST_SHOTSで画面の画像を保存する。
 
@@ -38,6 +39,9 @@ func _ready() -> void:
 	var limit := OS.get_environment("EV3RT_TEST_LIMIT")
 	if not limit.is_empty():
 		time_limit = float(limit)
+	if OS.get_environment("EV3RT_TEST_WALL") == "1":
+		press_key(KEY_W, true)
+		press_key(KEY_W, false)
 	if mode == "shift":
 		steps = ["load", "drop", "load", "unload", "garage"]
 		load_time = LATE_LOAD_TIME
