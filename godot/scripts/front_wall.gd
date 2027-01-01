@@ -1,9 +1,8 @@
 extends Node3D
 
 # sample01のように、正面の壁にぶつかるアプリのときだけ、壁を作る。
-# 壁が要るかどうかは、run.shがアプリを見て、リポジトリの out/front_wall.txt に書く（1なら要る）。
+# 壁が要るかどうかは、run.shがアプリを見て決め、Athrillから届くパケットに入っている。
 
-const SETTING := "../out/front_wall.txt"
 # コース図の左端の赤い位置。幅は図から、高さは車庫の壁に合わせた。
 const WALL_POSITION := Vector3(-0.401, 0.085, 0.243)
 const WALL_SIZE := Vector3(0.105, 0.17, 0.0046)
@@ -12,16 +11,15 @@ const WALL_SIZE := Vector3(0.105, 0.17, 0.0046)
 @export var material: Material
 
 
-func _ready() -> void:
-	vdev_adapter.athrill_started.connect(update_wall)
+func _physics_process(_delta: float) -> void:
+	var exists := get_child_count() > 0
+	if vdev_adapter.front_wall_needed and not exists:
+		build_wall()
+	elif exists and not vdev_adapter.front_wall_needed:
+		get_child(0).free()
 
 
-func update_wall() -> void:
-	for wall in get_children():
-		wall.free()
-	var path := ProjectSettings.globalize_path("res://").path_join(SETTING)
-	if FileAccess.get_file_as_string(path).strip_edges() != "1":
-		return
+func build_wall() -> void:
 	var mesh := BoxMesh.new()
 	mesh.size = WALL_SIZE
 	var wall := MeshInstance3D.new()

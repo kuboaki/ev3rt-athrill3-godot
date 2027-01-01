@@ -15,7 +15,7 @@
 #include <time.h>
 #include <unistd.h>
 
-enum { STEP_HZ = 1000, SEND_EVERY = 10, OUT_SIZE = 64, IN_SIZE = 24, VERSION = 1 };
+enum { STEP_HZ = 1000, SEND_EVERY = 10, OUT_SIZE = 68, IN_SIZE = 24, VERSION = 2 };
 enum { CATCH_UP_USEC = 20000 }; /* 実時間からの遅れを取り戻してよい量 */
 static const double DEGREE = 180 / 3.14159265358979323846;
 
@@ -30,6 +30,7 @@ typedef struct {
 	uint64 hz, duration, deadline;
 	uint32 steps, sequence;
 	int64_t offset;	/* 実時刻 - 仮想時刻（マイクロ秒） */
+	uint32_t front_wall;	/* 正面の壁が要るアプリなら1。run.shが決める */
 	int socket;
 	struct sockaddr_in godot;
 	AthrillDeviceEv3Sample sample;
@@ -100,6 +101,7 @@ static void send_state(Link *link)
 		put_float(p + 32 + 4 * i, link->angle[i] * DEGREE);
 		put_float(p + 48 + 4 * i, link->duty[i]);
 	}
+	put32(p + 64, link->front_wall);
 	/* Godotが動いていないときの送信エラーは無視する */
 	(void)!sendto(link->socket, p, sizeof(p), 0, (struct sockaddr *)&link->godot, sizeof(link->godot));
 }
@@ -279,6 +281,7 @@ static sint32 link_create(const AthrillDeviceCreateArgs *args, void **instance)
 	link->hz = ops->time_frequency_hz(args->target);
 	link->duration = link->hz / STEP_HZ;
 	link->lag = setting(args, "DEVICE_CONFIG_GODOT_MOTOR_LAG_MS", 30) / 1000.0;
+	link->front_wall = setting(args, "DEVICE_CONFIG_GODOT_FRONT_WALL", 0) != 0;
 	link->sample.distance = INFINITY;
 	link->godot.sin_family = AF_INET;
 	link->godot.sin_port = htons((uint16_t)setting(args, "DEVICE_CONFIG_GODOT_UDP_PORT", 17001));

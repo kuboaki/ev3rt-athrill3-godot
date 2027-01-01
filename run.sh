@@ -128,7 +128,8 @@ print(1 if re.search(rb"\0sample01(-[0-9a-z-]+)?\0", data) else 0)
 EOS
 )"
 fi
-echo "${WALL}" > front_wall.txt
+# プラグインが、この値をGodotへ送り続ける。
+[ -n "${CHECK}" ] || echo "DEVICE_CONFIG_GODOT_FRONT_WALL ${WALL}" >> device.txt
 
 if [ -n "${APP}" ]; then
     cat <<EOS
