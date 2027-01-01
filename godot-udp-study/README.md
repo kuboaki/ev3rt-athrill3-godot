@@ -25,6 +25,25 @@ sample04-01-stm（実機用） ── Athrill3 ─┬─ プラグイン ── 
 確認した。手で操作して`P_ARRIVED`まで進み、荷ずれ、液晶の表示、`Space`キーで
 最初の位置へ戻す操作も動いた。1周の時間などは、Macでは測っていない。
 
+### `make app=`で作ったアプリ（2027-01-01）
+
+Macの`uml_seminar_ev3`でビルドしたアプリを、ローダーとSDカードのイメージから
+起動し、クラウドでGodotとつないだ。アプリもこのスタディの仕組みも変えていない。
+
+| アプリ | 状態の表示 | 結果（各1回） |
+|---|---|---|
+| `sample04-01-stm-name.app` | 状態名 | `P_ARRIVED`まで進んだ |
+| `sample04-01.app`、`sample04-02.app`、`sample04-03.app` | 番号など | 配達先で下ろし、車庫の壁で止まった |
+
+状態名を出さないアプリでは、画面の状態が「状態不明」になる。`L`キーは使えるが、
+キーの制限は働かない。
+
+Macでも、ビルド済みの`sample04-01-stm-name.app`で確認した。EV3RTのメニューから
+アプリを起動し、`uImage`のときと同じ動作になった。ほかの3つのアプリは、Macでは
+試していない。
+
+### 画面つきの確認について
+
 クラウドでの画面つきの確認では、描画をソフトウェアで行ったため遅く、制限時間内に
 `P_RETURNING`までしか進まなかった。上の回数には含めていない。
 
@@ -37,9 +56,25 @@ Git、Cコンパイラ（Xcode Command Line Tools）、Python 3、Godot 4.7.1が
 2. ターミナルでAthrill3を起動する。初回はプラグインも作る。
 
     ```bash
-    bash run.sh                      # ../ev3rt-athrill3-trial/image/uImageを使う
-    bash run.sh /path/to/xxx.app     # make app=で作ったアプリを使う
+    bash run.sh                      # 今いるフォルダのappとuImageの新しいほうを使う
+    bash run.sh /path/to/app         # make app=で作ったアプリを使う（xxx.appでもよい）
+    bash run.sh /path/to/uImage      # make img=で作ったuImageを使う（hrpでもよい）
     ```
+
+    引数がなく、今いるフォルダに`app`も`uImage`もなければ、同梱の
+    `../ev3rt-athrill3-trial/image/uImage`を使う。
+
+    ビルドは実機の開発環境のものをそのまま使う。場所は`ev3rt-1.1-release/hrp3/sdk/`の
+    下の`uml_seminar_ev3`、`workspace`や、同じ構成のフォルダである。そこで`make`した
+    直後に、`run.sh`のパスを指定して実行すると、できたばかりのものが動く。
+
+    実機では、SDカードの複数のアプリから上下ボタンで選び、中央ボタンで実行する。
+    `run.sh`は指定したアプリだけをSDカードに入れ、中央ボタンも自動で押すので、
+    選ぶ操作は要らない。液晶のメニューには、元のファイル名ではなく`APP`と出る。
+
+    `make img=`は、EV3RTとアプリを1つにした`uImage`と、その元のELFの`hrp`を作る。
+    `run.sh`は、どちらもSDカードなしで起動する。ファイルの種類は、名前ではなく中身で
+    見分ける。Athrill2用の`asp`（V850用）は、CPUが違うので使えない。
 
 3. 画面に「[L] 荷物を載せる」と出たら、`L`キーを押す。
 
@@ -109,7 +144,7 @@ godot --headless --path godot res://tests/AutoRun.tscn
 
 ## まだできていないこと
 
-- 状態名を番号で表示する版のアプリでは、状態が「状態不明」になる。
+- 状態を番号で表示するアプリでは、状態を読み取れない（番号の意味がアプリごとに違うため）。
 - VNCにつなげるのは1つだけなので、GodotとVNCビューアーは同時に使えない。
 - 左右1往復の周期が実機より短い。
 - Windowsでは動かない（プラグインの通信部分がmacOSとLinux用）。

@@ -4,10 +4,14 @@ extends Node
 #   EV3RT_TEST=run    P_ARRIVEDまで通す（既定）
 #   EV3RT_TEST=lap    2つの壁を外し、1周の時間と向きの振れを測る
 #   EV3RT_TEST=shift  荷ずれと、積み込みの時間切れを試す
+#   EV3RT_TEST=blind  状態名を使わず、走行体の位置と停止だけを見て操作する
+#                     （状態を番号で表示するアプリ用）
 #   EV3RT_TEST=idle   何も操作しない
 # EV3RT_TEST_LOGで走行の記録（CSV）、EV3RT_TEST_SHOTSで画面の画像を保存する。
 
 const DEFAULT_TIME_LIMIT := 170.0
+# アプリが動き始めて、センサーの準備が終わる時刻（秒）。
+const BLIND_START := 20.0
 
 @onready var main: Node = $Main3D
 @onready var state: Node = $Main3D/AthrillState
@@ -19,6 +23,8 @@ var mode := OS.get_environment("EV3RT_TEST")
 var time_limit := DEFAULT_TIME_LIMIT
 var elapsed := 0.0
 var state_time := 0.0
+var phase := 0
+var stopped_time := 0.0
 var timed_out := false
 var shifted := false
 var crossings: Array[float] = []
@@ -67,6 +73,10 @@ func _physics_process(delta: float) -> void:
 
 	if mode == "lap":
 		measure_lap(now)
+	if mode == "blind":
+		run_blind(now, delta)
+		return
+
 	# 荷ずれの試験では、時間切れを1回見てから積み、運搬の途中で下ろす。
 	if mode == "shift" and not timed_out:
 		timed_out = state.current_state == "P_TIMEDOUT"
@@ -86,6 +96,25 @@ func _physics_process(delta: float) -> void:
 		elif mode == "shift" and not shifted:
 			shifted = true
 			cargo.toggle_cargo()
+
+
+# 起動後に止まっていたら積み、配達先の前で止まったら下ろし、次に止まったら終える。
+func run_blind(now: float, delta: float) -> void:
+	var moving: bool = (
+		absf(robot.wheel_speed_a) + absf(robot.wheel_speed_c) > 5.0
+	)
+	stopped_time = 0.0 if moving else stopped_time + delta
+	if now < BLIND_START or stopped_time < 2.0:
+		return
+	if phase == 0 or (phase == 1 and robot.position.z < -0.2):
+		phase += 1
+		stopped_time = 0.0
+		print("%7.2f %s" % [now, "load" if phase == 1 else "unload"])
+		cargo.toggle_cargo()
+	elif phase == 2 and stopped_time > 4.0:
+		var at_garage: bool = adapter.bumper_pressed
+		print("%7.2f stopped bumper=%s" % [now, at_garage])
+		finish(0 if at_garage else 1)
 
 
 # 手前の直線（z > 0）の中央を横切る時刻から、1周の時間を求める。
