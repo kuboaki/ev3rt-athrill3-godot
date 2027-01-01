@@ -1,0 +1,109 @@
+extends Node
+
+# 荷物の操作を自動で行い、結果を標準出力へ書く。tests/AutoRun.tscnで使う。
+#   EV3RT_TEST=run    P_ARRIVEDまで通す（既定）
+#   EV3RT_TEST=lap    2つの壁を外し、1周の時間と向きの振れを測る
+#   EV3RT_TEST=shift  荷ずれと、積み込みの時間切れを試す
+#   EV3RT_TEST=idle   何も操作しない
+# EV3RT_TEST_LOGで走行の記録（CSV）、EV3RT_TEST_SHOTSで画面の画像を保存する。
+
+const DEFAULT_TIME_LIMIT := 170.0
+
+@onready var main: Node = $Main3D
+@onready var state: Node = $Main3D/AthrillState
+@onready var cargo: Node = $Main3D/CargoController
+@onready var adapter: Node = $Main3D/VdevAdapter
+@onready var robot: Node3D = $Main3D/Transporter
+
+var mode := OS.get_environment("EV3RT_TEST")
+var time_limit := DEFAULT_TIME_LIMIT
+var elapsed := 0.0
+var state_time := 0.0
+var timed_out := false
+var shifted := false
+var crossings: Array[float] = []
+var last_position := Vector3.ZERO
+var log_file: FileAccess
+
+
+func _ready() -> void:
+	var limit := OS.get_environment("EV3RT_TEST_LIMIT")
+	if not limit.is_empty():
+		time_limit = float(limit)
+	state.state_changed.connect(on_state_changed)
+	if mode == "lap":
+		$Main3D/DeliveryWall.position.x = 10.0
+		$Main3D/GarageWall.position.x = 10.0
+	var path := OS.get_environment("EV3RT_TEST_LOG")
+	if not path.is_empty():
+		log_file = FileAccess.open(path, FileAccess.WRITE)
+
+
+func on_state_changed(name_now: String) -> void:
+	state_time = 0.0
+	print("%7.2f state=%s" % [adapter.micon_simtime / 1e6, name_now])
+	var folder := OS.get_environment("EV3RT_TEST_SHOTS")
+	if not folder.is_empty() and not name_now.is_empty():
+		await get_tree().create_timer(0.4).timeout
+		get_viewport().get_texture().get_image().save_png(
+			folder.path_join(name_now + ".png")
+		)
+	if name_now == "P_ARRIVED":
+		finish.call_deferred(0)
+
+
+func _physics_process(delta: float) -> void:
+	elapsed += delta
+	state_time += delta
+	if elapsed > time_limit:
+		finish(1)
+
+	var now: float = adapter.micon_simtime / 1e6
+	if log_file != null:
+		log_file.store_line("%f,%f,%f,%f,%f,%f,%d" % [
+			now, robot.position.x, robot.position.z, robot.yaw,
+			robot.wheel_speed_a, robot.wheel_speed_c, adapter.reflect_value,
+		])
+
+	if mode == "lap":
+		measure_lap(now)
+	# 荷ずれの試験では、時間切れを1回見てから積み、運搬の途中で下ろす。
+	if mode == "shift" and not timed_out:
+		timed_out = state.current_state == "P_TIMEDOUT"
+		return
+	var wait := 2.0 if state.current_state == "P_TRANSPORTING" else 1.0
+	if (
+		mode == "idle"
+		or state.current_state.is_empty()
+		or state_time < wait
+	):
+		return
+	if cargo.can_load():
+		cargo.toggle_cargo()
+	elif cargo.can_unload():
+		if state.current_state == "P_WAIT_FOR_UNLOADING":
+			cargo.toggle_cargo()
+		elif mode == "shift" and not shifted:
+			shifted = true
+			cargo.toggle_cargo()
+
+
+# 手前の直線（z > 0）の中央を横切る時刻から、1周の時間を求める。
+func measure_lap(now: float) -> void:
+	var position_now := robot.position
+	if (
+		position_now.z > 0.0
+		and (last_position.x < 0.0) != (position_now.x < 0.0)
+		and last_position != Vector3.ZERO
+	):
+		crossings.append(now)
+		print("%7.2f crossing" % now)
+		if crossings.size() == 2:
+			print("lap=%.2f s" % (crossings[1] - crossings[0]))
+			finish(0)
+	last_position = position_now
+
+
+func finish(code: int) -> void:
+	print("result=%s state=%s" % ["OK" if code == 0 else "TIMEOUT", state.current_state])
+	get_tree().quit(code)
