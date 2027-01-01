@@ -1,0 +1,5 @@
+# setup.shが取り寄せたものと、ビルドしたもの
+/work/
+# run.shの記録
+/out/
+.DS_Store

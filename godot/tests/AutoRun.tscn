@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Main3D.tscn" id="1"]
+[ext_resource type="Script" path="res://tests/auto_run.gd" id="2"]
+[ext_resource type="Script" path="res://tests/sound_record.gd" id="3"]
+
+[node name="AutoRun" type="Node"]
+script = ExtResource("2")
+
+[node name="Main3D" parent="." instance=ExtResource("1")]
+
+[node name="SoundRecord" type="Node" parent="."]
+script = ExtResource("3")
