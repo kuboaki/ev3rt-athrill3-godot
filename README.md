@@ -4,6 +4,9 @@
 シミュレータである。Athrill3がEV3の代わりにアプリを実行し、Godotが3Dの走行体と
 コースを受け持つ。
 
+動作中の動画<br />
+<a href="https://youtu.be/lD4w-Zhi3D8"><img width="1179" height="745" alt="image" src="https://github.com/user-attachments/assets/ee8f7d56-973a-4442-8514-72a34b5268c7" /></a>
+
 `sample00`、`sample01`、…と、できることを少しずつ増やしながら、アプリを作っては
 動かす演習に使う。Godotは開いたままでよい。
 
